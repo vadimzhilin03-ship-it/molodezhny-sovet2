@@ -61,8 +61,8 @@ small{color:#aab3c2}
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL="https://ndfvajqoizxmodyeufhj.supabase.co";
-const KEY="sb_publishable_CCQz2HmGxPO2t2FQggDPQQ_eSQeGHcm";
-const db=supabase.createClient(SUPABASE_URL,KEY);
+const SUPABASE_KEY="sb_publishable_CCQz2HmGxPO2t2FQggDPQQ_eSQeGHcm";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 const questions=[
 ["Ф.И.О.","full_name","text"],
