@@ -93,6 +93,7 @@ const questions=[
 
 const qbox=document.getElementById("questions");
 questions.forEach((q,i)=>{
+ qbox.innerHTML="<p>Проверка загрузки анкеты работает</p>";
  const label=document.createElement("label");
  label.textContent=(i+1)+". "+q[0];
  const field=document.createElement(q[2]==="textarea"?"textarea":"input");
