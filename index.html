@@ -1,1 +1,233 @@
- 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Молодёжный совет — отбор</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0e14;color:#f4f4f4;font:16px Arial,sans-serif}
+header{text-align:center;padding:30px 15px}
+h1{color:#d5b477}
+main{max-width:800px;margin:auto;padding:15px}
+section{background:#171d28;border:1px solid #30394a;border-radius:15px;padding:20px;margin-bottom:20px}
+button{background:#d5b477;color:#111;border:0;border-radius:9px;padding:12px 18px;font-weight:bold;margin:8px 5px 8px 0}
+input,textarea,select{width:100%;padding:12px;margin:5px 0 12px;background:#0c111a;color:white;border:1px solid #394355;border-radius:8px;font-size:16px}
+label{display:block;margin-top:12px;font-weight:bold}
+.hidden{display:none}
+.card{border:1px solid #394355;border-radius:10px;padding:15px;margin:12px 0}
+small{color:#aab3c2}
+</style>
+</head>
+<body>
+<header>
+<h1>Молодёжный совет</h1>
+<p>Система отбора кандидатов</p>
+</header>
+<main>
+<nav>
+<button onclick="show('application')">Анкета кандидата</button>
+<button onclick="show('commission')">Кабинет комиссии</button>
+</nav>
+
+<section id="application">
+<h2>Анкета кандидата</h2>
+<form id="candidateForm">
+<div id="questions"></div>
+<button type="submit" id="submitBtn">Отправить анкету</button>
+<p id="formMessage"></p>
+</form>
+</section>
+
+<section id="commission" class="hidden">
+<h2>Кабинет комиссии</h2>
+<div id="login">
+<label>Email</label>
+<input id="email" type="email">
+<label>Пароль</label>
+<input id="password" type="password">
+<button onclick="login()">Войти</button>
+<p id="loginMessage"></p>
+</div>
+<div id="panel" class="hidden">
+<p id="memberName"></p>
+<button onclick="logout()">Выйти</button>
+<h3>Кандидаты</h3>
+<div id="candidates">Загрузка...</div>
+</div>
+</section>
+</main>
+
+<script>
+const URL="https://ndfvajqoizxmodyeufhj.supabase.co";
+const KEY="sb_publishable_CCQz2HmGxPO2t2FQggDPQQ_eSQeGHcm";
+const db=supabase.createClient(URL,KEY);
+
+const questions=[
+["Ф.И.О.","full_name","text"],
+["Дата рождения","birth_date","date"],
+["Цех (подразделение)","department","text"],
+["Должность","position","text"],
+["График работы","work_schedule","text"],
+["Образование","education","textarea"],
+["Спортивные увлечения и достижения","q7","textarea"],
+["Хобби, как проводите досуг","q8","textarea"],
+["Готовы ли участвовать в жизни предприятия?","q9","textarea"],
+["Отношение к публичным выступлениям","q10","textarea"],
+["Хотели бы участвовать в организации мероприятий?","q11","textarea"],
+["Есть ли идеи, которые готовы предложить?","q12","textarea"],
+["Три главных личных преимущества","q13","textarea"],
+["Пример инициативы и достигнутого результата","q14","textarea"],
+["Готовность отвечать за проект от начала до конца. Пример","q15","textarea"],
+["Что делать, если команда не поддерживает идею?","q16","textarea"],
+["Как действовать при конфликте в команде?","q17","textarea"],
+["Что важнее: результат, отношения или личный вклад? Почему?","q18","textarea"],
+["Готовность выходить за рамки привычных обязанностей","q19","textarea"],
+["Какую проблему на предприятии хотелось бы решить?","q20","textarea"],
+["Какое крупное мероприятие организовали бы для сотрудников?","q21","textarea"],
+["Сколько времени в неделю готовы уделять совету?","q22","text"],
+["Чему хотели бы научиться в совете?","q23","textarea"],
+["Как видите своё участие в развитии предприятия через 2–3 года?","q24","textarea"]
+];
+
+const qbox=document.getElementById("questions");
+questions.forEach((q,i)=>{
+ const label=document.createElement("label");
+ label.textContent=(i+1)+". "+q[0];
+ const field=document.createElement(q[2]==="textarea"?"textarea":"input");
+ field.id=q[1];
+ if(q[2]!=="textarea")field.type=q[2];
+ if(i<6)field.required=true;
+ qbox.append(label,field);
+});
+
+function show(id){
+ document.getElementById("application").classList.toggle("hidden",id!=="application");
+ document.getElementById("commission").classList.toggle("hidden",id!=="commission");
+}
+
+document.getElementById("candidateForm").onsubmit=async e=>{
+ e.preventDefault();
+ const btn=document.getElementById("submitBtn");
+ btn.disabled=true;
+ const data={};
+ questions.forEach(q=>data[q[1]]=document.getElementById(q[1]).value.trim());
+ const answers={};
+ questions.slice(6).forEach(q=>answers[q[0]]=data[q[1]]);
+ const {error}=await db.from("candidates").insert({
+  full_name:data.full_name,
+  birth_date:data.birth_date||null,
+  department:data.department,
+  position:data.position,
+  work_schedule:data.work_schedule,
+  education:data.education,
+  answers:answers
+ });
+ btn.disabled=false;
+ if(error){
+  document.getElementById("formMessage").textContent="Ошибка: "+error.message;
+ }else{
+  e.target.reset();
+  document.getElementById("formMessage").textContent="Анкета успешно отправлена!";
+ }
+};
+
+async function login(){
+ const {error}=await db.auth.signInWithPassword({
+  email:document.getElementById("email").value,
+  password:document.getElementById("password").value
+ });
+ if(error){
+  document.getElementById("loginMessage").textContent="Ошибка входа: "+error.message;
+  return;
+ }
+ await openPanel();
+}
+
+async function openPanel(){
+ const {data:{user}}=await db.auth.getUser();
+ if(!user)return;
+ const {data:member,error}=await db.from("reviewer_members")
+  .select("full_name").eq("user_id",user.id).maybeSingle();
+ if(error||!member){
+  await db.auth.signOut();
+  document.getElementById("loginMessage").textContent="Нет доступа комиссии.";
+  return;
+ }
+ document.getElementById("login").classList.add("hidden");
+ document.getElementById("panel").classList.remove("hidden");
+ document.getElementById("memberName").textContent="Вы вошли: "+member.full_name;
+ await loadCandidates(user);
+}
+
+async function loadCandidates(user){
+ const box=document.getElementById("candidates");
+ box.textContent="Загрузка...";
+ const {data:list,error}=await db.from("candidates").select("*").order("created_at",{ascending:false});
+ if(error){box.textContent="Ошибка: "+error.message;return;}
+ const {data:scores}=await db.from("evaluations").select("*").eq("reviewer_id",user.id);
+ const own=new Map((scores||[]).map(x=>[x.candidate_id,x]));
+ box.innerHTML="";
+ if(!list.length){box.textContent="Пока кандидатов нет.";return;}
+ list.forEach(c=>{
+  const card=document.createElement("div");card.className="card";
+  const title=document.createElement("h3");title.textContent=c.full_name;card.append(title);
+  const meta=document.createElement("p");meta.textContent=[c.department,c.position,c.work_schedule].filter(Boolean).join(" • ");card.append(meta);
+  const details=document.createElement("details");
+  const summary=document.createElement("summary");summary.textContent="Посмотреть ответы";details.append(summary);
+  const info=document.createElement("div");
+  const addLine=(k,v)=>{const p=document.createElement("p");p.textContent=k+": "+(v||"—");info.append(p);};
+  addLine("Дата рождения",c.birth_date);
+  addLine("Образование",c.education);
+  Object.entries(c.answers||{}).forEach(([k,v])=>addLine(k,v));
+  details.append(info);card.append(details);
+
+  const old=own.get(c.id)||{};
+  const criteria=[
+   ["initiative","Инициативность"],
+   ["responsibility","Ответственность"],
+   ["teamwork","Работа в команде"],
+   ["communication","Коммуникация"],
+   ["motivation","Мотивация"]
+  ];
+  const selects={};
+  criteria.forEach(([key,name])=>{
+   const label=document.createElement("label");label.textContent=name;
+   const select=document.createElement("select");
+   select.innerHTML='<option value="">Оценка 1–5</option>'+
+    [1,2,3,4,5].map(n=>`<option value="${n}">${n}</option>`).join("");
+   if(old[key])select.value=old[key];
+   selects[key]=select;card.append(label,select);
+  });
+  const comment=document.createElement("textarea");
+  comment.placeholder="Комментарий комиссии";
+  comment.value=old.comments||"";
+  card.append(comment);
+  const save=document.createElement("button");
+  save.textContent=old.id?"Обновить оценку":"Сохранить оценку";
+  save.onclick=async()=>{
+   const values={};
+   for(const [key,select] of Object.entries(selects)){
+    if(!select.value){alert("Заполните все пять оценок.");return;}
+    values[key]=Number(select.value);
+   }
+   const {error}=await db.from("evaluations").upsert({
+    candidate_id:c.id,reviewer_id:user.id,...values,comments:comment.value
+   },{onConflict:"candidate_id,reviewer_id"});
+   if(error){alert("Ошибка сохранения: "+error.message);return;}
+   alert("Ваша оценка сохранена.");
+   save.textContent="Обновить оценку";
+  };
+  card.append(save);box.append(card);
+ });
+}
+
+async function logout(){
+ await db.auth.signOut();
+ document.getElementById("panel").classList.add("hidden");
+ document.getElementById("login").classList.remove("hidden");
+}
+</script>
+</body>
+</html> 
